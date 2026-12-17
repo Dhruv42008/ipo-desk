@@ -407,5 +407,52 @@ async function share(text) {
   renderIPOs(); renderPans(); renderDD(); renderResults();
 })();
 </script>
+  <!-- लाइव IPO डेटा दिखाने के लिए सेक्शन -->
+<div id="live-ipo-box" style="padding: 12px; font-family: sans-serif;">
+  <h3>🔴 Live IPO Updates</h3>
+  <p id="ipo-updated-time" style="font-size: 12px; color: gray;">लोड हो रहा है...</p>
+  <div id="ipo-list"></div>
+</div>
+
+<script>
+  const API_URL = "https://iop-api.pya2801.workers.dev";
+
+  async function loadLiveIPOs() {
+    const listBox = document.getElementById("ipo-list");
+    const timeBox = document.getElementById("ipo-updated-time");
+
+    try {
+      const res = await fetch(API_URL);
+      const data = await res.json();
+
+      timeBox.textContent = "Last updated: " + new Date(data.updatedAt).toLocaleTimeString();
+
+      listBox.innerHTML = data.ipos.map(ipo => `
+        <div style="border: 1px solid #ddd; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fff;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <strong style="font-size: 16px;">${ipo.name}</strong>
+            <span style="background: #e6f4ea; color: #137333; padding: 3px 8px; border-radius: 12px; font-size: 12px;">${ipo.status}</span>
+          </div>
+          <p style="margin: 6px 0; font-size: 13px; color: #444;">
+            📅 ${ipo.openDate} - ${ipo.closeDate}<br>
+            💰 Price: ${ipo.priceBand} | Lot: ${ipo.lotSize}<br>
+            📈 GMP: <strong>${ipo.gmp}</strong>
+          </p>
+          <a href="${ipo.registrarUrl}" target="_blank" style="display: inline-block; margin-top: 6px; padding: 6px 12px; background: #1a73e8; color: #fff; text-decoration: none; border-radius: 6px; font-size: 13px;">
+            Check Allotment (${ipo.registrar})
+          </a>
+        </div>
+      `).join("");
+    } catch (err) {
+      timeBox.textContent = "डेटा लोड करने में दिक्कत आई।";
+      console.error(err);
+    }
+  }
+
+  // पेज खुलते ही लोड करें
+  loadLiveIPOs();
+  // हर 60 सेकंड में ऑटो-रिफ्रेश
+  setInterval(loadLiveIPOs, 60000);
+</script>
 </body>
 </html>
