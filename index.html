@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IPO Desk – Tracker & Bulk Allotment Checker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1220">
+<meta name="description" content="Track live and upcoming IPOs and check allotment for many PANs at once. All data stays in your browser.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="IPO Desk">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1220'/%3E%3Cpath d='M14 44l12-14 9 8 15-20' fill='none' stroke='%237f8cff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --bg:#0d1220;--surface:#151c2f;--surface2:#1c2540;--line:#27324f;
+  --text:#e8ecf8;--muted:#8d98b8;--accent:#7f8cff;
+  --green:#3ddc97;--red:#ff6b7a;--grey:#7b86a6;--amber:#ffc15e;
+  --r:16px;--font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.45}
+body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+header{padding:18px 18px 6px}
+header h1{margin:0;font-size:22px;letter-spacing:-.02em}
+header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+main{max-width:640px;margin:0 auto;padding:8px 14px}
+.tab{display:none}.tab.on{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(21,28,47,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
+nav button{flex:1;background:none;border:0;color:var(--muted);padding:8px 4px;font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:12px}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--accent);background:var(--surface2)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:12px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.name{font-weight:650;font-size:16px;letter-spacing:-.01em}
+.badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.b-live{background:rgba(61,220,151,.15);color:var(--green)}
+.b-upcoming{background:rgba(255,193,94,.15);color:var(--amber)}
+.b-out{background:rgba(127,140,255,.18);color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:12px 0}
+.grid small{display:block;color:var(--muted);font-size:11.5px}
+.grid b{font-weight:600;font-size:14px}
+.gmp-top{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:5px}
+.bar{height:8px;border-radius:9px;background:var(--surface2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .3s}
+.bar i.neg{background:var(--red)}
+.btn{background:var(--accent);color:#0b1020;border:0;border-radius:12px;font:inherit;font-weight:650;padding:12px 16px;width:100%;margin-top:12px}
+.btn.ghost{background:var(--surface2);color:var(--text)}
+.btn:disabled{opacity:.5}
+.icon-btn{background:var(--surface2);color:var(--text);border:0;border-radius:10px;width:36px;height:36px;font-size:16px}
+.icon-btn.danger{color:var(--red)}
+h2{font-size:17px;margin:16px 2px 4px}
+.hint{color:var(--muted);font-size:13px;margin:2px 2px 8px}
+input[type=text],input[type=search]{width:100%;background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font:inherit}
+label{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 4px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em}
+.dd{position:relative}
+.dd-list{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;max-height:240px;overflow:auto;z-index:10;display:none}
+.dd-list.open{display:block}
+.dd-list button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);font:inherit;padding:11px 12px;border-bottom:1px solid var(--line)}
+.dd-list button small{color:var(--muted);display:block}
+.reg{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13.5px}
+.reg a{color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap}
+.prog{display:none;margin-top:12px}
+.prog.on{display:block}
+.prog p{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.counts{display:flex;gap:8px;margin:14px 0 4px}
+.counts div{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.counts b{display:block;font-size:20px}
+.counts span{font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.d-a{background:var(--green)}.d-n{background:var(--red)}.d-r{background:var(--grey)}
+.res{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}
+.res .ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:18px;flex:none}
+.res .mid{flex:1;min-width:0}
+.res .mid b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .mid span{color:var(--muted);font-size:13px}
+.pill{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px}
+.s-a{background:rgba(61,220,151,.15);color:var(--green)}
+.s-n{background:rgba(255,107,122,.15);color:var(--red)}
+.s-r{background:rgba(123,134,166,.2);color:#b4bdd6}
+.s-p{background:var(--surface2);color:var(--muted)}
+.ic.s-a{background:rgba(61,220,151,.15)}.ic.s-n{background:rgba(255,107,122,.15)}.ic.s-r,.ic.s-p{background:var(--surface2)}
+.acts{display:flex;gap:6px}
+.pan-item{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}
+.pan-item .mid{flex:1;min-width:0}
+.pan-item .mid b{display:block}
+.empty{text-align:center;color:var(--muted);padding:28px 10px;border:1px dashed var(--line);border-radius:var(--r);margin:12px 0}
+dialog{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:18px;width:min(92vw,420px)}
+dialog::backdrop{background:rgba(5,8,16,.7)}
+.err{color:var(--red);font-size:12.5px;min-height:16px;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--surface2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw}
+.toast.on{opacity:1}
+.note{font-size:12px;color:var(--muted);text-align:center;margin:18px 10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>IPO Desk</h1>
+  <p>Track issues. Check every PAN in one tap.</p>
+</header>
+
+<main>
+  <!-- TAB 1 -->
+  <section id="tab-ipos" class="tab on">
+    <div id="ipoList"></div>
+    <p class="note" id="srcNote"></p>
+  </section>
+
+  <!-- TAB 2 -->
+  <section id="tab-pans" class="tab">
+    <h2>Your PAN accounts</h2>
+    <p class="hint">Saved only on this device. Nothing is uploaded, and shared links never include your data.</p>
+    <button class="btn" id="addPan">Add PAN account</button>
+    <div id="panList"></div>
+    <button class="btn ghost" id="wipe" style="display:none">Delete all saved accounts</button>
+  </section>
+
+  <!-- TAB 3 -->
+  <section id="tab-check" class="tab">
+    <h2>Check allotment</h2>
+    <div class="dd">
+      <input type="search" id="ipoSearch" placeholder="Select an IPO" autocomplete="off" aria-label="Select an IPO">
+      <div class="dd-list" id="ddList"></div>
+    </div>
+    <div class="reg" id="regBox" style="display:none">
+      <span>Registrar: <b id="regName"></b></span>
+      <a id="regLink" href="#" target="_blank" rel="noopener noreferrer">Official site ↗</a>
+    </div>
+    <p class="hint" id="regHint" style="display:none">For a Captcha check, open the official site and enter the PAN yourself.</p>
+    <button class="btn" id="checkAll" disabled>Check all accounts</button>
+    <div class="prog" id="prog"><p id="progText"></p><div class="bar"><i id="progBar" style="width:0"></i></div></div>
+    <div class="counts">
+      <div><b id="cA">0</b><span><i class="dot d-a"></i>Allotted</span></div>
+      <div><b id="cN">0</b><span><i class="dot d-n"></i>Not allotted</span></div>
+      <div><b id="cR">0</b><span><i class="dot d-r"></i>No record</span></div>
+    </div>
+    <div id="resList"></div>
+    <button class="btn ghost" id="shareAll" style="display:none">Share summary</button>
+  </section>
+</main>
+
+<nav>
+  <button data-tab="ipos" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>IPOs</button>
+  <button data-tab="pans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h8"/></svg>Accounts</button>
+  <button data-tab="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Check</button>
+</nav>
+
+<dialog id="panDlg">
+  <h2 id="dlgTitle" style="margin-top:0">Add PAN account</h2>
+  <label for="fLabel">Label (e.g. Name or "Dad")</label>
+  <input type="text" id="fLabel" maxlength="40" autocomplete="off">
+  <label for="fPan">PAN number</label>
+  <input type="text" id="fPan" class="mono" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCDE1234F">
+  <div class="err" id="fErr"></div>
+  <div class="row" style="margin-top:8px"><button class="btn ghost" id="dlgCancel" style="margin:0">Cancel</button><button class="btn" id="dlgSave" style="margin:0">Save</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* =====================================================================
+   CONFIG – plug in your Cloudflare Worker here when ready.
+   ---------------------------------------------------------------------
+   Expected Worker endpoints (you build these; CORS + captcha handling
+   lives server-side, never in the browser):
+     GET  {API_BASE}/ipos
+        -> [{ id, name, status:"live"|"upcoming"|"allotted", open, close,
+              price, lot, subs, size, minAmt, gmp, gmpPct, registrar }]
+     POST {API_BASE}/allotment   body: { ipoId, pan }
+        -> { status: "allotted"|"not_allotted"|"no_record", shares?: number }
+   Set USE_MOCK:false and API_BASE to your Worker URL to go live.
+   ===================================================================== */
+const CONFIG = { USE_MOCK: true, API_BASE: "https://your-worker.your-subdomain.workers.dev", TIMEOUT_MS: 15000 };
+
+const REGISTRARS = {
+  "MUFG Intime": { site: "https://in.mpms.mufg.com/Initial_Offer/public-issues.html" },
+  "KFintech":    { site: "https://ipostatus.kfintech.com/" },
+  "Bigshare":    { site: "https://ipo.bigshareonline.com/IPO_Status.html" },
+  "Purva Sharegistry": { site: "https://www.purvashare.com/investor-service/ipo-query" }
+};
+
+/* ---------- mock data (replace via fetchIPOs) ---------- */
+const MOCK_IPOS = [
+  { id:"nvrg", name:"Navrang Agro Industries", status:"live", open:"17 Dec 2026", close:"21 Dec 2026", price:"₹312 – ₹328", lot:45, subs:"6.8x", size:"₹1,240 Cr", minAmt:"₹14,760", gmp:"+₹62", gmpPct:18.9, registrar:"MUFG Intime" },
+  { id:"zeno", name:"Zenotech Semiconductors", status:"live", open:"16 Dec 2026", close:"18 Dec 2026", price:"₹540 – ₹567", lot:26, subs:"23.4x", size:"₹2,850 Cr", minAmt:"₹14,742", gmp:"+₹118", gmpPct:20.8, registrar:"KFintech" },
+  { id:"pnch", name:"Panchtatva Foods", status:"upcoming", open:"23 Dec 2026", close:"26 Dec 2026", price:"₹95 – ₹100", lot:150, subs:"–", size:"₹410 Cr", minAmt:"₹15,000", gmp:"+₹9", gmpPct:9, registrar:"Bigshare" },
+  { id:"ktra", name:"Kaantara Logistics", status:"upcoming", open:"29 Dec 2026", close:"31 Dec 2026", price:"₹210 – ₹221", lot:67, subs:"–", size:"₹760 Cr", minAmt:"₹14,807", gmp:"–₹4", gmpPct:-1.8, registrar:"Purva Sharegistry" },
+  { id:"hmlk", name:"Himalaya Kraft Holdings", status:"allotted", open:"9 Dec 2026", close:"11 Dec 2026", price:"₹148 – ₹155", lot:96, subs:"41.2x", size:"₹980 Cr", minAmt:"₹14,880", gmp:"+₹55", gmpPct:35.5, registrar:"MUFG Intime" },
+  { id:"srth", name:"Sarthi Microfinance", status:"allotted", open:"4 Dec 2026", close:"8 Dec 2026", price:"₹70 – ₹74", lot:200, subs:"2.1x", size:"₹320 Cr", minAmt:"₹14,800", gmp:"+₹1", gmpPct:1.4, registrar:"KFintech" }
+];
+
+/* ---------- API hooks ---------- */
+async function apiFetch(path, opts = {}) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), CONFIG.TIMEOUT_MS);
+  try {
+    const r = await fetch(CONFIG.API_BASE + path, { ...opts, signal: ctl.signal, headers: { "Content-Type": "application/json" } });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+async function fetchIPOs() {
+  if (CONFIG.USE_MOCK) return MOCK_IPOS;
+  return apiFetch("/ipos");
+}
+
+/* Returns "allotted" | "not_allotted" | "no_record" | throws on failure. */
+async function checkAllotment(ipo, pan) {
+  if (CONFIG.USE_MOCK) {
+    await new Promise(r => setTimeout(r, 350 + Math.random() * 400));
+    let h = 0; const s = ipo.id + pan;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    const m = h % 10;
+    return m < 2 ? "allotted" : m < 8 ? "not_allotted" : "no_record";
+  }
+  const out = await apiFetch("/allotment", { method: "POST", body: JSON.stringify({ ipoId: ipo.id, pan }) });
+  return out.status;
+}
+
+/* ---------- state & storage (localStorage only) ---------- */
+const KEY = "ipodesk.pans.v1";
+let IPOS = [], selectedIpo = null, results = {}, running = false, editingId = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+function loadPans() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }
+function savePans(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { toast("Could not save. Browser storage is blocked."); } }
+const mask = p => p.slice(0, 2) + "••••••" + p.slice(-2);
+const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2200); }
+
+/* ---------- tabs ---------- */
+function showTab(name) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === "tab-" + name));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  window.scrollTo({ top: 0 });
+  if (name === "check") renderResults();
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+/* ---------- Tab 1: IPO cards ---------- */
+const BADGE = { live: ["Live", "b-live"], upcoming: ["Upcoming", "b-upcoming"], allotted: ["Allotment out", "b-out"] };
+function renderIPOs() {
+  const el = $("#ipoList");
+  if (!IPOS.length) { el.innerHTML = '<div class="empty">No IPOs to show right now.</div>'; return; }
+  const order = { live: 0, upcoming: 1, allotted: 2 };
+  el.innerHTML = [...IPOS].sort((a, b) => order[a.status] - order[b.status]).map(i => {
+    const [bt, bc] = BADGE[i.status] || ["–", "b-upcoming"];
+    const neg = i.gmpPct < 0, w = Math.min(100, Math.abs(i.gmpPct) * 2.5);
+    return `<article class="card">
+      <div class="row"><div class="name">${esc(i.name)}</div><span class="badge ${bc}">${bt}</span></div>
+      <div class="grid">
+        <div><small>Offer dates</small><b>${esc(i.open)} – ${esc(i.close)}</b></div>
+        <div><small>Offer price</small><b>${esc(i.price)}</b></div>
+        <div><small>Lot size</small><b>${esc(i.lot)} shares</b></div>
+        <div><small>Subscription</small><b>${esc(i.subs)}</b></div>
+        <div><small>Issue size</small><b>${esc(i.size)}</b></div>
+        <div><small>Min. amount</small><b>${esc(i.minAmt)}</b></div>
+      </div>
+      <div class="gmp-top"><span>Expected premium (GMP)</span><b style="color:${neg ? "var(--red)" : "var(--green)"}">${esc(i.gmp)} (${i.gmpPct > 0 ? "+" : ""}${i.gmpPct}%)</b></div>
+      <div class="bar"><i class="${neg ? "neg" : ""}" style="width:${w}%"></i></div>
+      <button class="btn ${i.status === "allotted" ? "" : "ghost"}" data-check="${i.id}">Check allotment</button>
+    </article>`;
+  }).join("");
+  $("#srcNote").textContent = CONFIG.USE_MOCK ? "Showing sample data. GMP is indicative and not guaranteed." : "GMP is indicative and not guaranteed.";
+}
+$("#ipoList").onclick = e => { const b = e.target.closest("[data-check]"); if (b) { selectIpo(b.dataset.check); showTab("check"); } };
+
+/* ---------- Tab 2: PAN accounts ---------- */
+function renderPans() {
+  const pans = loadPans();
+  $("#wipe").style.display = pans.length ? "block" : "none";
+  $("#panList").innerHTML = pans.length ? pans.map(p => `
+    <div class="pan-item"><div class="mid"><b>${esc(p.label)}</b><span class="mono" style="color:var(--muted)">${mask(p.pan)}</span></div>
+    <div class="acts"><button class="icon-btn" data-edit="${p.id}" aria-label="Edit ${esc(p.label)}">✎</button><button class="icon-btn danger" data-del="${p.id}" aria-label="Delete ${esc(p.label)}">✕</button></div></div>`).join("")
+    : '<div class="empty">No accounts yet. Add a PAN to start checking allotments.</div>';
+}
+function openDlg(id) {
+  editingId = id || null;
+  const p = loadPans().find(x => x.id === id);
+  $("#dlgTitle").textContent = p ? "Edit PAN account" : "Add PAN account";
+  $("#fLabel").value = p ? p.label : ""; $("#fPan").value = p ? p.pan : ""; $("#fErr").textContent = "";
+  $("#panDlg").showModal(); $("#fLabel").focus();
+}
+$("#addPan").onclick = () => openDlg();
+$("#dlgCancel").onclick = () => $("#panDlg").close();
+$("#fPan").oninput = e => e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+$("#dlgSave").onclick = () => {
+  const label = $("#fLabel").value.trim(), pan = $("#fPan").value.trim().toUpperCase(), pans = loadPans();
+  if (!label) return $("#fErr").textContent = "Enter a label so you can tell accounts apart.";
+  if (!PAN_RE.test(pan)) return $("#fErr").textContent = "PAN must look like ABCDE1234F (5 letters, 4 digits, 1 letter).";
+  if (pans.some(p => p.pan === pan && p.id !== editingId)) return $("#fErr").textContent = "This PAN is already saved.";
+  if (editingId) { const p = pans.find(x => x.id === editingId); p.label = label; p.pan = pan; }
+  else pans.push({ id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label, pan });
+  savePans(pans); $("#panDlg").close(); results = {}; renderPans(); renderResults(); toast("Saved");
+};
+$("#panList").onclick = e => {
+  const ed = e.target.closest("[data-edit]"), dl = e.target.closest("[data-del]");
+  if (ed) openDlg(ed.dataset.edit);
+  if (dl) {
+    const p = loadPans().find(x => x.id === dl.dataset.del);
+    if (p && confirm(`Delete "${p.label}"?`)) { savePans(loadPans().filter(x => x.id !== p.id)); delete results[p.id]; renderPans(); renderResults(); toast("Deleted"); }
+  }
+};
+$("#wipe").onclick = () => { if (confirm("Delete all saved PAN accounts from this device?")) { savePans([]); results = {}; renderPans(); renderResults(); } };
+
+/* ---------- Tab 3: checker ---------- */
+function renderDD(q = "") {
+  const list = IPOS.filter(i => i.name.toLowerCase().includes(q.toLowerCase()));
+  $("#ddList").innerHTML = list.length ? list.map(i => `<button data-pick="${i.id}">${esc(i.name)}<small>${BADGE[i.status][0]} · ${esc(i.registrar)}</small></button>`).join("") : '<button disabled>No IPO found</button>';
+}
+$("#ipoSearch").onfocus = e => { e.target.select(); renderDD(); $("#ddList").classList.add("open"); };
+$("#ipoSearch").oninput = e => { renderDD(e.target.value); $("#ddList").classList.add("open"); };
+$("#ddList").onclick = e => { const b = e.target.closest("[data-pick]"); if (b) selectIpo(b.dataset.pick); };
+document.addEventListener("click", e => { if (!e.target.closest(".dd")) $("#ddList").classList.remove("open"); });
+
+function selectIpo(id) {
+  selectedIpo = IPOS.find(i => i.id === id) || null; results = {};
+  $("#ddList").classList.remove("open");
+  $("#ipoSearch").value = selectedIpo ? selectedIpo.name : "";
+  const reg = selectedIpo && REGISTRARS[selectedIpo.registrar];
+  $("#regBox").style.display = $("#regHint").style.display = selectedIpo ? "flex" : "none";
+  $("#regHint").style.display = selectedIpo ? "block" : "none";
+  if (selectedIpo) { $("#regName").textContent = selectedIpo.registrar; $("#regLink").href = reg ? reg.site : "#"; }
+  $("#checkAll").disabled = !selectedIpo;
+  renderResults();
+}
+
+const ST = {
+  allotted:     { ic: "✓", cls: "s-a", txt: "Allotted" },
+  not_allotted: { ic: "✕", cls: "s-n", txt: "Not allotted" },
+  no_record:    { ic: "?", cls: "s-r", txt: "No record" },
+  checking:     { ic: "…", cls: "s-p", txt: "Checking" },
+  error:        { ic: "!", cls: "s-r", txt: "Failed" },
+  pending:      { ic: "–", cls: "s-p", txt: "Not checked" }
+};
+function renderResults() {
+  const pans = loadPans();
+  const c = { allotted: 0, not_allotted: 0, no_record: 0 };
+  pans.forEach(p => { if (c[results[p.id]] !== undefined) c[results[p.id]]++; });
+  $("#cA").textContent = c.allotted; $("#cN").textContent = c.not_allotted; $("#cR").textContent = c.no_record;
+  $("#shareAll").style.display = Object.keys(results).length && !running ? "block" : "none";
+  if (!pans.length) { $("#resList").innerHTML = '<div class="empty">Add PAN accounts in the Accounts tab first.</div>'; return; }
+  $("#resList").innerHTML = pans.map(p => {
+    const s = ST[results[p.id] || "pending"];
+    return `<div class="res"><div class="ic ${s.cls}">${s.ic}</div>
+      <div class="mid"><b>${esc(p.label)}</b><span class="mono">${mask(p.pan)}</span></div>
+      <span class="pill ${s.cls}">${s.txt}</span>
+      <div class="acts"><button class="icon-btn" data-retry="${p.id}" aria-label="Retry ${esc(p.label)}" ${!selectedIpo || running ? "disabled" : ""}>↻</button>
+      <button class="icon-btn" data-share="${p.id}" aria-label="Share ${esc(p.label)}" ${results[p.id] ? "" : "disabled"}>⇪</button></div></div>`;
+  }).join("");
+}
+
+async function runOne(p) {
+  results[p.id] = "checking";
+  try { results[p.id] = await checkAllotment(selectedIpo, p.pan); }
+  catch { results[p.id] = "error"; }
+}
+$("#checkAll").onclick = async () => {
+  const pans = loadPans();
+  if (!selectedIpo || running) return;
+  if (!pans.length) return toast("Add a PAN account first");
+  running = true; results = {}; $("#checkAll").disabled = true; $("#prog").classList.add("on");
+  for (let i = 0; i < pans.length; i++) {
+    $("#progText").textContent = `Checking ${i + 1} of ${pans.length} accounts...`;
+    $("#progBar").style.width = (i / pans.length * 100) + "%";
+    await runOne(pans[i]); renderResults();
+  }
+  $("#progBar").style.width = "100%";
+  $("#progText").textContent = `Done. Checked ${pans.length} of ${pans.length} accounts.`;
+  running = false; $("#checkAll").disabled = false; renderResults();
+};
+$("#resList").onclick = async e => {
+  const r = e.target.closest("[data-retry]"), s = e.target.closest("[data-share]");
+  if (r) { const p = loadPans().find(x => x.id === r.dataset.retry); running = true; renderResults(); await runOne(p); running = false; renderResults(); }
+  if (s) { const p = loadPans().find(x => x.id === s.dataset.share); share(`${selectedIpo.name} allotment: ${p.label} (${mask(p.pan)}) – ${ST[results[p.id]].txt}`); }
+};
+$("#shareAll").onclick = () => {
+  const lines = loadPans().filter(p => results[p.id]).map(p => `${ST[results[p.id]].txt}: ${p.label} (${mask(p.pan)})`);
+  share(`${selectedIpo.name} allotment summary\n` + lines.join("\n"));
+};
+async function share(text) {
+  try { if (navigator.share) return await navigator.share({ text }); await navigator.clipboard.writeText(text); toast("Copied to clipboard"); }
+  catch (e) { if (e.name !== "AbortError") toast("Could not share"); }
+}
+
+/* ---------- PWA: manifest generated inline; add sw.js + icons when hosting ---------- */
+(function pwa() {
+  const icon = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='#0d1220'/><path d='M14 44l12-14 9 8 15-20' fill='none' stroke='#7f8cff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  const manifest = { name: "IPO Desk", short_name: "IPO Desk", start_url: ".", display: "standalone", background_color: "#0d1220", theme_color: "#0d1220",
+    icons: [{ src: icon, sizes: "any", type: "image/svg+xml", purpose: "any maskable" }] };
+  const link = document.createElement("link"); link.rel = "manifest";
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+  document.head.appendChild(link);
+  // Offline support: service workers can't be inline. Save a tiny sw.js beside index.html
+  // (cache "/" and "/index.html" on install, serve cache-first) – this line then activates it.
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+
+/* ---------- init ---------- */
+(async function init() {
+  try { IPOS = await fetchIPOs(); } catch { IPOS = MOCK_IPOS; toast("Live data unavailable. Showing sample data."); }
+  renderIPOs(); renderPans(); renderDD(); renderResults();
+})();
+</script>
+</body>
+</html>
