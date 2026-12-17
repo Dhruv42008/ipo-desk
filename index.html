@@ -423,7 +423,8 @@ async function share(text) {
       </div>
       <div id="ipo-list"></div>
     `;
-    main.prepend(box);
+    main.innerHTML = "";
+main.appendChild(box);
 
     async function loadLiveIPOs() {
       const listBox = document.getElementById("ipo-list");
