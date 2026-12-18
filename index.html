@@ -423,8 +423,14 @@ async function share(text) {
       </div>
       <div id="ipo-list"></div>
     `;
-    main.innerHTML = "";
-main.appendChild(box);
+    // सिर्फ पुराने सैंपल IPO कार्ड्स हटाएं, Accounts और Check सेक्शन सुरक्षित रखें
+const oldIpos = main.querySelectorAll("section, article, .card");
+oldIpos.forEach((el) => {
+  if (!el.id || (!el.id.includes("account") && !el.id.includes("check") && el.id !== "live-ipo-box")) {
+    el.remove();
+  }
+});
+main.prepend(box);
 
     async function loadLiveIPOs() {
       const listBox = document.getElementById("ipo-list");
