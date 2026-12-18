@@ -196,7 +196,11 @@ const API_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=
               <div><span class="label">Offer dates</span><span class="val">${ipo.openDate || "-"} - ${ipo.closeDate || "-"}</span></div>
               <div><span class="label">Price band</span><span class="val">${ipo.priceBand || "-"}</span></div>
               <div><span class="label">Lot size</span><span class="val">${ipo.lotSize || "-"} shares</span></div>
-              <div><span class="label">GMP</span><span class="gmp-val">${ipo.gmp || "-"}</span></div>
+              <div><span class="label">Total Sub</span><span class="val">${ipo.sub || "-"}</span></div>
+<div><span class="label">QIB / NII / Ret</span><span class="val">${ipo.qibSub || "-"} / ${ipo.niiSub || "-"} / ${ipo.retailSub || "-"}</span></div>
+<div><span class="label">Rating</span><span class="gmp-val">${ipo.rating || "-"}</span></div>
+<div><span class="label">P/E Ratio</span><span class="val">${ipo.peRatio || "-"}</span></div>
+<div><span class="label">Anchor</span><span class="val">${ipo.anchorInfo || "-"}</span></div>
             </div>
             <a href="${ipo.registrarUrl || "https://kosmic.kfintech.com/ipostatus/"}" target="_blank" class="btn">Check Allotment</a>
           </div>
@@ -205,16 +209,32 @@ const API_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=
     }
 
     async function loadLiveIPOs() {
-      try {
-        const res = await fetch(API_URL + "?t=" + Date.now());
-        const data = await res.json();
-        allIPOs = data.ipos || [];
-        document.getElementById("updated-time").textContent =
-          "Updated: " + new Date(data.updatedAt || Date.now()).toLocaleTimeString();
-        renderIPOs();
-      } catch (e) {
-        document.getElementById("updated-time").textContent = "Error loading";
-      }
+  try {
+    const res = await fetch(API_URL + "&t=" + Date.now());
+    const text = await res.text();
+    const json = JSON.parse(text.substring(47).slice(0, -2));
+
+    const headers = json.table.cols.map(col => (col.label || "").trim());
+    allIPOs = json.table.rows
+      .map(row => {
+        const obj = {};
+        row.c.forEach((cell, i) => {
+          const key = headers[i];
+          if (key) {
+            obj[key] = cell ? (cell.f !== undefined ? cell.f : String(cell.v ?? "")) : "";
+          }
+        });
+        return obj;
+      })
+      .filter(item => item.name);
+
+    document.getElementById("updated-time").textContent =
+      "Updated: " + new Date().toLocaleTimeString();
+    renderIPOs();
+  } catch (e) {
+    console.error("Sheet load error:", e);
+    document.getElementById("updated-time").textContent = "Error loading";
+  }
     }
 
     function getPans() {
