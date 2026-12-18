@@ -460,6 +460,16 @@ main.prepend(box);
     loadLiveIPOs();
     setInterval(loadLiveIPOs, 60000);
   })();
+  document.addEventListener("click", (e) => {
+  const txt = (e.target.innerText || "").trim().toLowerCase();
+  const liveBox = document.getElementById("live-ipo-box");
+  if (!liveBox) return;
+  if (txt.includes("account") || txt.includes("check")) {
+    liveBox.style.display = "none";
+  } else if (txt.includes("ipo")) {
+    liveBox.style.display = "block";
+  }
+});
 </script>
 </body>
 </html>
