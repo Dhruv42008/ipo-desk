@@ -423,13 +423,6 @@ async function share(text) {
       </div>
       <div id="ipo-list"></div>
     `;
-    // सिर्फ पुराने सैंपल IPO कार्ड्स हटाएं, Accounts और Check सेक्शन सुरक्षित रखें
-const oldIpos = main.querySelectorAll("section, article, .card");
-oldIpos.forEach((el) => {
-  if (!el.id || (!el.id.includes("account") && !el.id.includes("check") && el.id !== "live-ipo-box")) {
-    el.remove();
-  }
-});
 main.prepend(box);
 
     async function loadLiveIPOs() {
@@ -437,7 +430,7 @@ main.prepend(box);
       const timeBox = document.getElementById("ipo-updated-time");
 
       try {
-        const res = await fetch(API_URL);
+        const res = await fetch(API_URL + "?t=" + Date.now());
         const data = await res.json();
         timeBox.textContent = "Updated: " + new Date(data.updatedAt).toLocaleTimeString();
 
