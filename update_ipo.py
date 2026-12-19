@@ -30,10 +30,12 @@ def build_ipo_list():
         start = item.get("issueStartDate") or ""
         end = item.get("issueEndDate") or ""
         price = item.get("issuePrice") or "-"
-        lot = str(item.get("minBidQuantity") or item.get("lotSize") or "-")
+        lot = str(item.get("minBidQuantity") or item.get("lotSize") or item.get("lot") or item.get("bidLot") or "-")
         sub_raw = item.get("noOfTime") or item.get("subscription") or ""
-        sub = f"{sub_raw}x" if sub_raw and not str(sub_raw).endswith("x") else (str(sub_raw) if sub_raw else "-")
-
+        try:
+            sub = f"{float(sub_raw):.2f}x" if sub_raw not in ("", None) else "-"
+        except ValueError:
+            sub = f"{sub_raw}x" if sub_raw and not str(sub_raw).endswith("x") else (str(sub_raw) if sub_raw else "-")
         ipos.append({
             "name": name,
             "status": "Open",
