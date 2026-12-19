@@ -146,7 +146,7 @@
 
   <script>
     const SHEET_ID = "1EZvGK0RTxs_o-urSCzzRRfAg4DdzpT5HIVyTjw5aJgc";
-const API_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`;
+ const API_URL = "./data.json";
     let allIPOs = [];
     let currentFilter = "All";
 
@@ -210,33 +210,17 @@ const API_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=
 
     async function loadLiveIPOs() {
   try {
-    const res = await fetch(API_URL + "&t=" + Date.now());
-    const text = await res.text();
-    const json = JSON.parse(text.substring(47).slice(0, -2));
-
-    const headers = json.table.cols.map(col => (col.label || "").trim());
-    allIPOs = json.table.rows
-      .map(row => {
-        const obj = {};
-        row.c.forEach((cell, i) => {
-          const key = headers[i];
-          if (key) {
-            obj[key] = cell ? (cell.f !== undefined ? cell.f : String(cell.v ?? "")) : "";
-          }
-        });
-        return obj;
-      })
-      .filter(item => item.name);
-
+    const res = await fetch(API_URL + "?t=" + Date.now());
+    const data = await res.json();
+    allIPOs = data.ipos || [];
     document.getElementById("updated-time").textContent =
-      "Updated: " + new Date().toLocaleTimeString();
+      "Updated: " + (data.updatedAt || new Date().toLocaleTimeString());
     renderIPOs();
   } catch (e) {
-    console.error("Sheet load error:", e);
+    console.error("Data load error:", e);
     document.getElementById("updated-time").textContent = "Error loading";
   }
     }
-
     function getPans() {
       return JSON.parse(localStorage.getItem("ipo_desk_pans") || "[]");
     }
