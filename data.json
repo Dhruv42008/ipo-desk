@@ -1,5 +1,5 @@
 {
-  "updatedAt": "20-Dec 23:40 IST",
+  "updatedAt": "21-Dec 00:23 IST",
   "ipos": [
     {
       "name": "APPL Containers Limited",
@@ -105,6 +105,22 @@
       "priceBand": "Rs.144 to Rs.145",
       "lotSize": "-",
       "sub": "0.03x",
+      "qibSub": "-",
+      "niiSub": "-",
+      "retailSub": "-",
+      "rating": "-",
+      "peRatio": "-",
+      "anchorInfo": "-",
+      "registrarUrl": "https://kosmic.kfintech.com/ipostatus/"
+    },
+    {
+      "name": "Eco Fuel Systems (India) Limited",
+      "status": "Open",
+      "openDate": "21-Dec-2026",
+      "closeDate": "23-Dec-2026",
+      "priceBand": "Rs.102 to Rs.108",
+      "lotSize": "-",
+      "sub": "-",
       "qibSub": "-",
       "niiSub": "-",
       "retailSub": "-",
