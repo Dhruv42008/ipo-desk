@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f18">
+<title>IPO Desk</title>
+<style>
+:root{
+  --bg:#0d0f18;
+  --glass:rgba(255,255,255,.045);
+  --glass-strong:rgba(22,26,42,.72);
+  --line:rgba(148,175,255,.22);
+  --line-purple:rgba(167,139,250,.32);
+  --text:#f1f5ff;
+  --mute:#9aa5c4;
+  --cyan:#38bdf8;
+  --blue:#6366f1;
+  --purple:#a855f7;
+  --ok:#34d399;
+  --bad:#fb7185;
+  --warn:#fbbf24;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{
+  background:
+    radial-gradient(600px 420px at 12% 8%, rgba(56,189,248,.16), transparent 65%),
+    radial-gradient(560px 420px at 88% 18%, rgba(168,85,247,.16), transparent 65%),
+    radial-gradient(640px 460px at 50% 95%, rgba(99,102,241,.14), transparent 65%),
+    linear-gradient(180deg, #0b0d16 0%, #111420 55%, #0c0e17 100%);
+  background-attachment:fixed;
+  color:var(--text);
+  font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:18px 16px calc(102px + env(safe-area-inset-bottom));
+}
+main{max-width:520px;margin:auto}
+h1{
+  font-size:1.75rem;
+  font-weight:700;
+  margin-bottom:16px;
+  letter-spacing:-0.025em;
+  background:linear-gradient(90deg,#ffffff 0%,#bae6fd 55%,#d8b4fe 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+section,.stack{display:grid;gap:14px}
+[hidden]{display:none!important}
+
+/* Glass Inputs & Selects */
+input,select,button{
+  font:inherit;
+  color:var(--text);
+  outline:none;
+  transition:border-color .2s ease,box-shadow .2s ease,transform .12s ease,background .2s ease;
+}
+input,select{
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:13px 15px;
+  width:100%;
+  min-width:0;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.14),
+    0 6px 20px rgba(0,0,0,.35),
+    0 0 16px rgba(56,189,248,.06);
+}
+input::placeholder{color:#818da9}
+select option{background:#121524;color:var(--text)}
+input:focus,select:focus{
+  border-color:rgba(56,189,248,.75);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    0 0 0 1px rgba(56,189,248,.45),
+    0 0 22px rgba(56,189,248,.28),
+    0 8px 24px rgba(0,0,0,.45);
+}
+
+/* Custom Glass Dropdown (consistent across all phones) */
+.c-select{position:relative;width:100%}
+.c-select.open{z-index:40}
+.c-trigger{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  width:100%;
+  text-align:left;
+  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.025));
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:13px 15px;
+  color:var(--text);
+  font-weight:500;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.16),
+    0 6px 20px rgba(0,0,0,.35),
+    0 0 16px rgba(56,189,248,.08);
+}
+.c-trigger:hover:not(:disabled){
+  border-color:rgba(125,211,252,.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    0 6px 22px rgba(0,0,0,.4),
+    0 0 20px rgba(56,189,248,.18);
+}
+.c-select.open .c-trigger{
+  border-color:rgba(56,189,248,.8);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.24),
+    0 0 0 1px rgba(56,189,248,.45),
+    0 0 24px rgba(56,189,248,.3),
+    0 10px 26px rgba(0,0,0,.5);
+}
+.c-label{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  flex:1;
+}
+.c-chevron{
+  width:18px;
+  height:18px;
+  flex-shrink:0;
+  color:#bae6fd;
+  transition:transform .22s ease;
+}
+.c-select.open .c-chevron{transform:rotate(180deg)}
+.c-menu{
+  position:absolute;
+  top:calc(100% + 8px);
+  left:0;
+  right:0;
+  max-height:240px;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  background:linear-gradient(165deg,rgba(24,29,48,.96),rgba(16,19,32,.97));
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+  border:1px solid rgba(125,211,252,.38);
+  border-radius:16px;
+  padding:6px;
+  display:grid;
+  gap:4px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.18),
+    0 16px 40px rgba(0,0,0,.75),
+    0 0 28px rgba(56,189,248,.22);
+  opacity:0;
+  transform:translateY(-6px) scale(.985);
+  pointer-events:none;
+  transition:opacity .18s ease,transform .18s ease;
+  z-index:45;
+}
+.c-select.open .c-menu{
+  opacity:1;
+  transform:translateY(0) scale(1);
+  pointer-events:auto;
+}
+.c-option{
+  width:100%;
+  text-align:left;
+  padding:11px 13px;
+  border-radius:11px;
+  border:1px solid transparent;
+  background:transparent;
+  color:var(--text);
+  font-size:.95rem;
+  font-weight:400;
+  box-shadow:none!important;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.c-option:hover,.c-option:focus-visible{
+  background:rgba(255,255,255,.07);
+  border-color:rgba(167,139,250,.32);
+}
+.c-option.active{
+  background:linear-gradient(135deg,rgba(56,189,248,.24),rgba(99,102,241,.2));
+  border-color:rgba(125,211,252,.55);
+  color:#ffffff;
+  font-weight:600;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 14px rgba(56,189,248,.24)!important;
+}
+.c-option.active::after{
+  content:"✓";
+  color:#7dd3fc;
+  font-weight:700;
+  font-size:.9rem;
+}
+.c-menu::-webkit-scrollbar{width:6px}
+.c-menu::-webkit-scrollbar-thumb{background:rgba(148,175,255,.35);border-radius:999px}
+.c-menu::-webkit-scrollbar-track{background:transparent}
+
+/* Secondary Glass Pill Buttons */
+button{
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--line-purple);
+  border-radius:999px;
+  padding:13px 18px;
+  width:100%;
+  min-width:0;
+  cursor:pointer;
+  font-weight:500;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.18),
+    0 6px 18px rgba(0,0,0,.38),
+    0 0 18px rgba(168,85,247,.14);
+}
+button:hover:not(:disabled){
+  border-color:rgba(196,181,253,.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.25),
+    0 6px 20px rgba(0,0,0,.42),
+    0 0 24px rgba(168,85,247,.26);
+}
+button:active:not(:disabled){transform:scale(.985)}
+button:disabled{opacity:.5;cursor:not-allowed}
+
+/* Primary Glowing Cyan-Blue Pill Button */
+.go{
+  background:linear-gradient(135deg,#7dd3fc 0%,#60a5fa 45%,#818cf8 100%);
+  color:#081020;
+  border:1px solid rgba(255,255,255,.55);
+  font-weight:700;
+  letter-spacing:.01em;
+  box-shadow:
+    inset 0 2px 4px rgba(255,255,255,.65),
+    inset 0 -3px 8px rgba(59,130,246,.35),
+    0 0 26px rgba(56,189,248,.52),
+    0 10px 24px rgba(59,130,246,.32);
+}
+.go:hover:not(:disabled),.go:focus-visible{
+  box-shadow:
+    inset 0 2px 6px rgba(255,255,255,.78),
+    0 0 34px rgba(56,189,248,.7),
+    0 12px 28px rgba(99,102,241,.4);
+}
+
+/* Small & Icon Buttons */
+.small{
+  width:auto;
+  padding:8px 14px;
+  border-radius:999px;
+  font-size:.88rem;
+}
+.icon-btn{
+  width:36px;
+  height:36px;
+  padding:0;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-color:rgba(56,189,248,.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    0 0 16px rgba(56,189,248,.28);
+}
+.del-btn{
+  color:#fda4af;
+  border-color:rgba(251,113,133,.42);
+  background:linear-gradient(180deg,rgba(251,113,133,.16),rgba(251,113,133,.06));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 14px rgba(251,113,133,.15);
+}
+.del-btn:active:not(:disabled),.del-btn:focus-visible{
+  border-color:var(--bad);
+  box-shadow:0 0 18px rgba(251,113,133,.42);
+}
+
+/* Worker Settings Accordion */
+details{
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.018));
+  border:1px solid rgba(148,175,255,.18);
+  border-radius:16px;
+  padding:4px 14px;
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+details[open]{padding-bottom:14px}
+summary{cursor:pointer;color:var(--mute);padding:8px 0;font-size:.94rem;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸ ";color:var(--cyan)}
+details[open] summary::before{content:"▾ "}
+
+/* Progress Bar */
+#progText{margin-bottom:8px;font-size:.88rem;color:var(--mute)}
+progress{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:8px;border:0;border-radius:999px;
+  background:rgba(255,255,255,.07);
+  overflow:hidden;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.6);
+  display:block;
+}
+progress::-webkit-progress-bar{background:rgba(255,255,255,.07);border-radius:999px}
+progress::-webkit-progress-value{
+  border-radius:999px;
+  background:linear-gradient(90deg,#38bdf8,#818cf8,#c084fc,#38bdf8);
+  background-size:200% 100%;
+  box-shadow:0 0 14px rgba(56,189,248,.75);
+  transition:width .35s cubic-bezier(.4,0,.2,1);
+  animation:scanGlow 1.6s linear infinite;
+}
+progress::-moz-progress-bar{
+  border-radius:999px;
+  background:linear-gradient(90deg,#38bdf8,#818cf8,#c084fc);
+  box-shadow:0 0 14px rgba(56,189,248,.75);
+}
+@keyframes scanGlow{0%{background-position:200% 0}100%{background-position:0% 0}}
+
+/* Stat Count Cards */
+.counts{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:8px;
+  text-align:center;
+  font-size:.69rem;
+  font-weight:500;
+  color:var(--mute);
+  padding:2px 0;
+}
+.counts>div{
+  background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(148,175,255,.22);
+  border-radius:14px;
+  padding:11px 4px;
+  position:relative;
+  overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 18px rgba(0,0,0,.32);
+}
+.counts>div::before{content:"";position:absolute;top:0;left:18%;right:18%;height:2px;border-radius:999px;background:var(--line)}
+.counts>div:nth-child(1)::before{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.counts>div:nth-child(2)::before{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.counts>div:nth-child(3)::before{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.counts>div:nth-child(4)::before{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+.counts b{display:block;font-size:1.35rem;line-height:1.15;margin-bottom:3px;color:var(--text)}
+.counts>div:nth-child(1) b{color:var(--ok)}
+.counts>div:nth-child(2) b{color:var(--bad)}
+.counts>div:nth-child(4) b{color:var(--warn)}
+
+/* Layered Glass Cards */
+.card{
+  background:linear-gradient(160deg,rgba(255,255,255,.075) 0%,rgba(255,255,255,.022) 100%);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border:1px solid rgba(167,139,250,.28);
+  border-radius:18px;
+  padding:15px;
+  display:grid;
+  gap:8px;
+  overflow-wrap:anywhere;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.16),
+    0 10px 26px rgba(0,0,0,.42),
+    0 0 22px rgba(99,102,241,.12);
+}
+.acc-card{
+  cursor:pointer;
+  transition:border-color .2s ease,box-shadow .2s ease,transform .12s ease;
+}
+.acc-card:hover{
+  border-color:rgba(56,189,248,.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.2),
+    0 10px 28px rgba(0,0,0,.45),
+    0 0 24px rgba(56,189,248,.22);
+}
+.acc-card:active{transform:scale(.988)}
+.acc-card.copied{
+  border-color:var(--cyan);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.28),
+    0 0 0 1px rgba(56,189,248,.5),
+    0 0 28px rgba(56,189,248,.42);
+}
+.card.allotted{border-color:rgba(52,211,153,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 22px rgba(52,211,153,.18)}
+.card.not_allotted{border-color:rgba(251,113,133,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 20px rgba(251,113,133,.14)}
+.card.captcha_or_blocked,.card.error{border-color:rgba(251,191,36,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 20px rgba(251,191,36,.14)}
+
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pan{
+  background:none;border:0;padding:0;width:auto;
+  color:#c7d2fe;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:.92rem;letter-spacing:.06em;
+  box-shadow:none!important;
+}
+.note{color:var(--mute);font-size:.88rem}
+a{color:#7dd3fc;text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Floating Glass Tab Bar */
+nav{
+  position:fixed;
+  left:16px;right:16px;
+  bottom:calc(12px + env(safe-area-inset-bottom));
+  max-width:488px;
+  margin:auto;
+  display:flex;
+  padding:5px;
+  gap:6px;
+  background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(17,20,34,.82));
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+  border:1px solid rgba(167,139,250,.3);
+  border-radius:20px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.18),
+    0 12px 32px rgba(0,0,0,.6),
+    0 0 24px rgba(56,189,248,.12);
+  z-index:20;
+}
+nav button{
+  border:1px solid transparent;
+  border-radius:15px;
+  padding:12px 16px;
+  background:transparent;
+  color:var(--mute);
+  box-shadow:none!important;
+  position:relative;
+}
+nav button[aria-current=page]{
+  color:#ffffff;
+  font-weight:700;
+  background:linear-gradient(180deg,rgba(56,189,248,.22),rgba(99,102,241,.14));
+  border-color:rgba(125,211,252,.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.28),
+    0 0 20px rgba(56,189,248,.35)!important;
+}
+nav button[aria-current=page]::after{
+  content:"";
+  position:absolute;
+  bottom:5px;left:32%;right:32%;
+  height:3px;border-radius:999px;
+  background:#7dd3fc;
+  box-shadow:0 0 10px #38bdf8,0 0 18px #38bdf8;
+}
+
+/* Floating Glass Toast */
+#toast{
+  position:fixed;
+  left:50%;
+  bottom:calc(88px + env(safe-area-inset-bottom));
+  transform:translateX(-50%) translateY(12px);
+  background:linear-gradient(135deg,rgba(24,30,52,.92),rgba(34,26,56,.92));
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border:1px solid rgba(56,189,248,.5);
+  color:#f1f5ff;
+  padding:10px 18px;
+  border-radius:14px;
+  font-size:.9rem;
+  box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 20px rgba(56,189,248,.3);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s ease,transform .2s ease;
+  z-index:60;
+  white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Glass Modal */
+.modal-backdrop{
+  position:fixed;inset:0;
+  background:rgba(6,8,15,.72);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;z-index:50;
+}
+.modal{
+  background:linear-gradient(160deg,rgba(30,36,60,.88),rgba(18,20,36,.92));
+  border:1px solid rgba(167,139,250,.45);
+  border-radius:22px;
+  padding:22px;
+  width:100%;max-width:340px;
+  display:grid;gap:15px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    0 24px 60px rgba(0,0,0,.85),
+    0 0 36px rgba(99,102,241,.28);
+}
+.modal h2{font-size:1.2rem;color:#ffffff;text-align:center}
+.modal p{color:var(--mute);font-size:.92rem;line-height:1.45;text-align:center}
+.modal-info{
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(148,175,255,.24);
+  border-radius:14px;
+  padding:11px 14px;
+  text-align:center;
+}
+.modal-info b{display:block;color:var(--text)}
+.modal-info span{color:#c7d2fe;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88rem;letter-spacing:.06em}
+.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-confirm-del{
+  background:linear-gradient(135deg,#fb7185,#e11d48);
+  color:#fff;
+  border:1px solid rgba(255,255,255,.35);
+  font-weight:700;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.4),0 0 22px rgba(244,63,94,.45);
+}
+</style>
+</head>
+<body>
+<main>
+<h1>IPO Desk</h1>
+
+<section id="check">
+  <details id="settings">
+    <summary>⚙ Worker settings</summary>
+    <div class="stack">
+      <input id="worker" type="url" placeholder="https://name.you.workers.dev" autocapitalize="off">
+      <button id="saveWorker">Save URL</button>
+    </div>
+  </details>
+
+  <!-- Native selects kept hidden for full JS compatibility -->
+  <select id="registrar" aria-label="Registrar" hidden>
+    <option value="mufg">MUFG / Link Intime</option>
+    <option value="bigshare">Bigshare</option>
+    <option value="kfintech">KFintech</option>
+  </select>
+  <div class="c-select" id="registrarPicker">
+    <button type="button" class="c-trigger" aria-haspopup="listbox" aria-expanded="false">
+      <span class="c-label">MUFG / Link Intime</span>
+      <svg class="c-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="c-menu" role="listbox"></div>
+  </div>
+
+  <button id="load">Load IPO list</button>
+
+  <select id="list" aria-label="IPO" hidden></select>
+  <div class="c-select" id="listPicker" hidden>
+    <button type="button" class="c-trigger" aria-haspopup="listbox" aria-expanded="false">
+      <span class="c-label">Select IPO</span>
+      <svg class="c-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="c-menu" role="listbox"></div>
+  </div>
+
+  <input id="ipo" placeholder="IPO company ID" aria-label="IPO company ID">
+  <p class="note" id="msg" role="status"></p>
+  <p class="note" id="site"></p>
+  <button class="go" id="all">Check All Accounts</button>
+  <div id="prog" hidden><p id="progText"></p><progress id="bar" value="0"></progress></div>
+  <div class="counts">
+    <div><b id="nA">0</b>Allotted</div><div><b id="nN">0</b>Not Allotted</div>
+    <div><b id="nR">0</b>No Record</div><div><b id="nE">0</b>Pending/Error</div>
+  </div>
+  <div class="stack" id="cards"></div>
+</section>
+
+<section id="accounts" hidden>
+  <input id="name" placeholder="Name" maxlength="40">
+  <input id="pan" placeholder="PAN (ABCDE1234F)" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false">
+  <button class="go" id="add">Add account</button>
+  <p class="note" id="accMsg" role="status">Tap any account card to copy its PAN.</p>
+  <div class="stack" id="accList"></div>
+</section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="delModal" class="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+    <h2 id="delTitle">Delete Account?</h2>
+    <p>Are you sure you want to remove this account from IPO Desk?</p>
+    <div class="modal-info">
+      <b id="delName"></b>
+      <span id="delPan"></span>
+    </div>
+    <div class="modal-actions">
+      <button id="delCancel" type="button">Cancel</button>
+      <button id="delConfirm" class="btn-confirm-del" type="button">Delete</button>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button data-tab="check" aria-current="page">Check</button>
+  <button data-tab="accounts">Accounts</button>
+</nav>
+<script>
+const $ = id => document.getElementById(id);
+const read = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+const write = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const mask = p => p.slice(0, 2) + '••••••' + p.slice(-2);
+const LABEL = { pending: 'Pending', checking: 'Checking…', allotted: 'Allotted', not_allotted: 'Not Allotted', no_record: 'No Record', captcha_or_blocked: 'CAPTCHA / Blocked', error: 'Error' };
+const SITES = {
+  mufg: 'https://in.mpms.mufg.com/Initial_Offer/public-issues.html',
+  bigshare: 'https://ipo.bigshareonline.com/IPO_Status.html',
+  kfintech: 'https://ipostatus.kfintech.com/'
+};
+let accounts = [], results = {}, shown = {}, busy = false, pendingDeletePan = null, toastTimer = null;
+try { accounts = JSON.parse(read('ipo_accounts', '[]')) || []; } catch {}
+
+function showToast(text) {
+  const el = $('toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* Custom Glass Select Sync */
+function closeAllPickers() {
+  document.querySelectorAll('.c-select.open').forEach(p => {
+    p.classList.remove('open');
+    p.querySelector('.c-trigger')?.setAttribute('aria-expanded', 'false');
+  });
+}
+
+function syncPicker(selectEl, pickerEl) {
+  const opts = [...selectEl.options];
+  const current = opts.find(o => o.value === selectEl.value) || opts[0];
+  const labelEl = pickerEl.querySelector('.c-label');
+  const menuEl = pickerEl.querySelector('.c-menu');
+  labelEl.textContent = current ? current.textContent : 'Select';
+  menuEl.innerHTML = opts.map(o =>
+    `<button type="button" class="c-option${o.value === selectEl.value ? ' active' : ''}" role="option" aria-selected="${o.value === selectEl.value}" data-val="${esc(o.value)}">${esc(o.textContent)}</button>`
+  ).join('');
+  pickerEl.querySelector('.c-trigger').disabled = selectEl.disabled;
+}
+
+function initPicker(selectId, pickerId) {
+  const sel = $(selectId);
+  const picker = $(pickerId);
+  const trigger = picker.querySelector('.c-trigger');
+  const menu = picker.querySelector('.c-menu');
+
+  trigger.addEventListener('click', e => {
+    e.stopPropagation();
+    if (trigger.disabled) return;
+    const isOpen = picker.classList.contains('open');
+    closeAllPickers();
+    if (!isOpen) {
+      picker.classList.add('open');
+      trigger.setAttribute('aria-expanded', 'true');
+    }
+  });
+
+  menu.addEventListener('click', e => {
+    const opt = e.target.closest('.c-option');
+    if (!opt) return;
+    e.stopPropagation();
+    sel.value = opt.dataset.val;
+    syncPicker(sel, picker);
+    closeAllPickers();
+    sel.dispatchEvent(new Event('change'));
+  });
+
+  syncPicker(sel, picker);
+}
+
+document.addEventListener('click', closeAllPickers);
+
+function render() {
+  const n = { a: 0, n: 0, r: 0, e: 0 };
+  $('cards').innerHTML = accounts.map(a => {
+    const r = results[a.pan] || { status: 'pending' };
+    n[{ allotted: 'a', not_allotted: 'n', no_record: 'r' }[r.status] || 'e']++;
+    return `<article class="card ${r.status}">
+      <div class="row"><b>${esc(a.name)}</b><button class="icon-btn" data-check="${a.pan}" aria-label="Re-check" ${busy ? 'disabled' : ''}>↻</button></div>
+      <div class="row"><button class="pan" data-show="${a.pan}">${shown[a.pan] ? a.pan : mask(a.pan)}</button><strong>${LABEL[r.status]}</strong></div>
+      ${r.status === 'allotted' ? `<div>Shares allotted: <b>${esc(r.shares)}</b></div>` : ''}
+      ${r.message ? `<div class="note">${esc(r.message)}</div>` : ''}
+    </article>`;
+  }).join('') || '<p class="note">Add a PAN in the Accounts tab to start.</p>';
+  $('nA').textContent = n.a; $('nN').textContent = n.n; $('nR').textContent = n.r; $('nE').textContent = n.e;
+  $('accList').innerHTML = accounts.map(a => `<div class="card acc-card" data-copy="${a.pan}" title="Tap to copy PAN"><div class="row"><div><b>${esc(a.name)}</b><div class="note pan">${a.pan}</div></div><button class="small del-btn" data-del="${a.pan}">Delete</button></div></div>`).join('');
+  ['all', 'load', 'registrar', 'list', 'ipo', 'add'].forEach(id => $(id).disabled = busy);
+  $('registrarPicker').querySelector('.c-trigger').disabled = busy;
+  $('listPicker').querySelector('.c-trigger').disabled = busy;
+  document.querySelectorAll('[data-del]').forEach(b => b.disabled = busy);
+}
+
+async function copyPan(pan, cardEl) {
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(pan);
+      ok = true;
+    }
+  } catch {}
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = pan;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch {}
+  }
+  if (ok) {
+    showToast(`Copied: ${pan}`);
+    $('accMsg').textContent = `Copied: ${pan}`;
+    if (cardEl) {
+      cardEl.classList.add('copied');
+      setTimeout(() => cardEl.classList.remove('copied'), 900);
+    }
+  } else {
+    showToast('Could not copy automatically.');
+  }
+}
+
+function workerUrl() {
+  const url = read('ipo_worker', $('worker').value.trim());
+  if (!url) { $('settings').open = true; $('msg').textContent = 'Save your Worker URL first.'; }
+  return url;
+}
+
+async function api(url, options) {
+  const res = await fetch(url, { ...options, signal: AbortSignal.timeout(45000) });
+  return res.json();
+}
+
+async function run(queue) {
+  const url = workerUrl(), ipoId = $('ipo').value.trim(), registrar = $('registrar').value;
+  if (busy || !url) return;
+  if (!ipoId && registrar !== 'kfintech') { $('msg').textContent = 'Choose an IPO or type its company ID.'; return; }
+  if (!queue.length) { $('msg').textContent = 'Add an account first.'; return; }
+  busy = true; $('msg').textContent = ''; $('prog').hidden = false; $('bar').max = queue.length;
+  queue.forEach(a => results[a.pan] = { status: 'pending' });
+  for (let i = 0; i < queue.length; i++) {
+    const { pan } = queue[i];
+    $('progText').textContent = `Checking ${i + 1} of ${queue.length} accounts...`;
+    $('bar').value = i;
+    results[pan] = { status: 'checking' }; render();
+    try {
+      const r = await api(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ registrar, ipoId: ipoId || 'na', pan }) });
+      results[pan] = LABEL[r.status] ? r : { status: 'error', message: 'Invalid response from Worker.' };
+    } catch {
+      results[pan] = { status: 'error', message: 'Could not reach the Worker. Check the URL and your connection, then tap ↻.' };
+    }
+    $('bar').value = i + 1; render();
+    if (i < queue.length - 1) await new Promise(done => setTimeout(done, 1500));
+  }
+  busy = false; $('progText').textContent = `Finished ${queue.length} of ${queue.length}.`; render();
+}
+
+function reset() { results = {}; $('prog').hidden = true; $('msg').textContent = ''; render(); }
+function registrarChanged() {
+  const r = $('registrar').value;
+  $('listPicker').hidden = true;
+  $('list').innerHTML = '';
+  $('ipo').value = '';
+  $('load').hidden = $('ipo').hidden = false;
+  $('site').innerHTML = `<a href="${SITES[r]}" target="_blank" rel="noopener">Open registrar website</a>`;
+  syncPicker($('registrar'), $('registrarPicker'));
+  reset();
+}
+function closeDelModal() {
+  pendingDeletePan = null;
+  $('delModal').hidden = true;
+}
+$('registrar').onchange = registrarChanged;
+$('ipo').oninput = reset;
+$('list').onchange = () => { $('ipo').value = $('list').value; reset(); };
+$('load').onclick = async () => {
+  const url = workerUrl(), r = $('registrar').value;
+  if (!url) return;
+  $('msg').textContent = 'Loading IPO list…';
+  try {
+    const u = new URL(url); u.searchParams.set('registrar', r);
+    const data = await api(u);
+    if (r !== $('registrar').value) return;
+    if (!data.companies?.length) throw 0;
+    $('list').innerHTML = '<option value="">Select IPO</option>' + data.companies.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    syncPicker($('list'), $('listPicker'));
+    $('listPicker').hidden = false;
+    $('msg').textContent = '';
+  } catch { $('msg').textContent = 'Could not load the list. The registrar may be blocking; type the company ID instead.'; }
+};
+$('saveWorker').onclick = () => {
+  const v = $('worker').value.trim();
+  if (!/^https:\/\/\S+$/.test(v)) { $('msg').textContent = 'Enter a full https:// URL.'; return; }
+  const ok = write('ipo_worker', v);
+  $('msg').textContent = ok ? 'Worker URL saved.' : 'This browser is blocking storage.';
+  if (ok) showToast('Worker URL saved');
+  $('settings').open = false;
+};
+$('all').onclick = () => run([...accounts]);
+$('pan').oninput = e => e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+$('add').onclick = () => {
+  const name = $('name').value.trim(), pan = $('pan').value.trim().toUpperCase();
+  let error = '';
+  if (!name) error = 'Enter a name.';
+  else if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) error = 'PAN must look like ABCDE1234F.';
+  else if (accounts.some(a => a.pan === pan)) error = 'That PAN is already saved.';
+  if (error) { $('accMsg').textContent = error; return; }
+  accounts.push({ name, pan });
+  const ok = write('ipo_accounts', JSON.stringify(accounts));
+  $('accMsg').textContent = ok ? 'Account saved.' : 'Added, but this browser is blocking storage.';
+  if (ok) showToast('Account saved');
+  $('name').value = $('pan').value = '';
+  render();
+};
+$('delCancel').onclick = closeDelModal;
+$('delModal').onclick = e => { if (e.target === $('delModal')) closeDelModal(); };
+$('delConfirm').onclick = () => {
+  if (!pendingDeletePan) return;
+  accounts = accounts.filter(a => a.pan !== pendingDeletePan);
+  write('ipo_accounts', JSON.stringify(accounts));
+  closeDelModal();
+  showToast('Account removed');
+  render();
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b && !b.classList.contains('c-trigger') && !b.classList.contains('c-option')) {
+    const { tab, del, check, show } = b.dataset;
+    if (tab) {
+      ['check', 'accounts'].forEach(t => $(t).hidden = t !== tab);
+      document.querySelectorAll('nav button').forEach(x => x.toggleAttribute('aria-current', false));
+      b.setAttribute('aria-current', 'page');
+      closeAllPickers();
+    }
+    if (show) { shown[show] = !shown[show]; render(); }
+    if (check) run(accounts.filter(a => a.pan === check));
+    if (del) {
+      const acc = accounts.find(a => a.pan === del);
+      if (!acc) return;
+      pendingDeletePan = del;
+      $('delName').textContent = acc.name;
+      $('delPan').textContent = acc.pan;
+      $('delModal').hidden = false;
+    }
+    return;
+  }
+  const card = e.target.closest('[data-copy]');
+  if (card) copyPan(card.dataset.copy, card);
+});
+initPicker('registrar', 'registrarPicker');
+initPicker('list', 'listPicker');
+$('worker').value = read('ipo_worker', '');
+$('settings').open = !$('worker').value;
+registrarChanged();
+</script>
+</body>
+</html>
